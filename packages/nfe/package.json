@@ -10,7 +10,7 @@
     "directory": "packages/nfe"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-receipt-fonts.cjs",
     "typecheck": "tsc -p tsconfig.build.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "test": "cross-env NODE_OPTIONS=\"--experimental-vm-modules --import ../test/localstorage-polyfill.mjs\" jest --config jest.config.ts --passWithNoTests",
     "test:integration": "jest --config jest.config.integration.ts --passWithNoTests",
