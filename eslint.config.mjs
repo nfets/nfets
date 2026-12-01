@@ -16,6 +16,7 @@ export default [
       'node_modules/**/*',
       'eslint.config.mjs',
       'packages/test/localstorage-polyfill.mjs',
+      'packages/test/src/ttf-transformer.cjs',
     ],
   },
   // defaults
