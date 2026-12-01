@@ -63,6 +63,8 @@ export default defineConfig({
     js: format === 'cjs' ? '.cjs' : '.mjs',
   }),
   bundle: true,
+  loader: { '.ttf': 'binary' },
+  external: ['sharp'],
   target: 'node22',
   platform: 'node',
   minify: true,

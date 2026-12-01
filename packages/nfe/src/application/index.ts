@@ -27,6 +27,7 @@ export * from './pipelines/xml/nfce-xml-builder-pipeline';
 
 export * from './printable-documents/nfce/layouts/danfce-default';
 export * from './printable-documents/nfce/layouts/danfce-reduced';
+export * from './printable-documents/nfce/layouts/danfce-58mm';
 export * from './printable-documents/nfe/layouts/danfe-default';
 export * from './printable-documents/nfe/layouts/danfe-simplificado-tipo2';
 export * from './printable-documents/nfe/layouts/danfe-simplificado';

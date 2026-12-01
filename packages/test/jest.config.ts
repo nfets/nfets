@@ -23,6 +23,7 @@ export default {
   },
   transform: {
     '^.+\\.(t|j)s$': ['ts-jest', { tsconfig: './tsconfig.test.json' }],
+    '^.+\\.ttf$': '<rootDir>/../test/src/ttf-transformer.cjs',
   },
   collectCoverageFrom: ['src/**/*.(t|j)s'],
   moduleNameMapper: {

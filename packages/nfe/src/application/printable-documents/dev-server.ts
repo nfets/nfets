@@ -9,6 +9,7 @@ const __dirname = path.dirname(__filename);
 
 import { DanfceDefaultPdfDocument } from './nfce/layouts/danfce-default';
 import { DanfceReducedPdfDocument } from './nfce/layouts/danfce-reduced';
+import { Danfce58mmImage } from './nfce/layouts/danfce-58mm';
 import { DanfeDefaultPdfDocument } from './nfe/layouts/danfe-default';
 import { DanfeSimplificadoTipo2PdfDocument } from './nfe/layouts/danfe-simplificado-tipo2';
 import { DanfeSimplificadoPdfDocument } from './nfe/layouts/danfe-simplificado';
@@ -65,6 +66,17 @@ app.get('/danfce-reduced', async (_, res) => {
   const doc = new DanfceReducedPdfDocument(res);
   await doc.build(SAMPLE_NFCE_XML());
   doc.end();
+});
+
+app.get('/danfce-58mm', async (_, res) => {
+  res.set({
+    'Content-Type': 'image/png',
+    'Content-Disposition': 'inline; filename="danfce-58mm.png"',
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+  });
+
+  const png = await Danfce58mmImage.png(SAMPLE_NFCE_XML());
+  res.end(png);
 });
 
 app.get('/danfce-payments', async (_, res) => {
