@@ -8,11 +8,10 @@ import type {
   ReceiptLogo,
 } from './receipt';
 
-const PAD = 16;
+const PAD = 8;
 const LINE_GAP = 4;
 const QR_GAP = 20;
 const PAIR_GAP = 8;
-const TEXT_STROKE = 0.1;
 
 interface Drawn {
   y: number;
@@ -296,7 +295,7 @@ export class SvgReceipt {
     value: string,
     href?: string,
   ): string {
-    const node = `<path d="${this.fonts.outline(value, x, y, size, bold, anchor)}" fill="#000000" stroke="#000000" stroke-width="${TEXT_STROKE}"/>`;
+    const node = `<path d="${this.fonts.outline(value, x, y, size, bold, anchor)}" fill="#000000"/>`;
     if (!href) return node;
     return `<a href="${this.escape(href)}">${node}</a>`;
   }

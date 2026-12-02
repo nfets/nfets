@@ -9,7 +9,10 @@ const __dirname = path.dirname(__filename);
 
 import { DanfceDefaultPdfDocument } from './nfce/layouts/danfce-default';
 import { DanfceReducedPdfDocument } from './nfce/layouts/danfce-reduced';
-import { Danfce58mmImage } from './nfce/layouts/danfce-58mm';
+import {
+  Danfce58mmImage,
+  Danfce58mmReducedImage,
+} from './nfce/layouts/danfce-58mm';
 import { DanfeDefaultPdfDocument } from './nfe/layouts/danfe-default';
 import { DanfeSimplificadoTipo2PdfDocument } from './nfe/layouts/danfe-simplificado-tipo2';
 import { DanfeSimplificadoPdfDocument } from './nfe/layouts/danfe-simplificado';
@@ -76,6 +79,18 @@ app.get('/danfce-58mm', async (_, res) => {
   });
 
   const doc = new Danfce58mmImage(res);
+  await doc.build(SAMPLE_NFCE_XML());
+  doc.end();
+});
+
+app.get('/danfce-58mm-reduced', async (_, res) => {
+  res.set({
+    'Content-Type': 'image/png',
+    'Content-Disposition': 'inline; filename="danfce-58mm-reduced.png"',
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+  });
+
+  const doc = new Danfce58mmReducedImage(res);
   await doc.build(SAMPLE_NFCE_XML());
   doc.end();
 });
@@ -395,6 +410,7 @@ app.get('/', (_req, res) => {
   const links = [
     ['/danfce', 'NFC-e'],
     ['/danfce-58mm', 'NFC-e 58 mm (PNG)'],
+    ['/danfce-58mm-reduced', 'NFC-e 58 mm reduzida (PNG)'],
     ['/danfce?logo=true', 'NFC-e com logo'],
     ['/danfce-reduced', 'NFC-e reduzida'],
     ['/danfce-payments', 'NFC-e todas formas de pagamento'],

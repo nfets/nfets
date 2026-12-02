@@ -4,7 +4,10 @@ import path from 'node:path';
 
 import { defaultCreditsText } from '@nfets/nfe/domain/entities/printable-documents/nfce';
 import { SvgReceipt } from '@nfets/nfe/application/printable-documents/nfce/image/svg-receipt';
-import { Danfce58mmImage } from '@nfets/nfe/application/printable-documents/nfce/layouts/danfce-58mm';
+import {
+  Danfce58mmImage,
+  Danfce58mmReducedImage,
+} from '@nfets/nfe/application/printable-documents/nfce/layouts/danfce-58mm';
 
 describe('Danfce58mmImage', () => {
   const render = jest.spyOn(SvgReceipt.prototype, 'render');
@@ -62,6 +65,20 @@ describe('Danfce58mmImage', () => {
     expect(printed()).toContain('Valor a Pagar R$');
     expect(printed()).not.toContain('gerado por github.com/nfets/nfets');
     expect(image).toContain('<rect ');
+  });
+
+  it('omits the item lines on the reduced receipt', async () => {
+    const stream = new Writable({
+      write(_chunk, _encoding, callback) {
+        callback();
+      },
+    });
+    const doc = new Danfce58mmReducedImage(stream);
+    await doc.build(xml('complete-xml-homolog-contingency.xml'));
+    doc.end();
+
+    expect(printed()).not.toContain('DESCRIÇÃO');
+    expect(printed()).toContain('Valor a Pagar R$');
   });
 
   it('marks a normal emission that is still without protocol', async () => {
