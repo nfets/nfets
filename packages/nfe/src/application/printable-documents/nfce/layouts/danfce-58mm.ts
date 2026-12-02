@@ -41,3 +41,26 @@ export class Danfce58mmImage extends DanfceImageDocument {
     ];
   }
 }
+
+export class Danfce58mmReducedImage extends Danfce58mmImage {
+  protected override get blocks(): DanfceImageBlock[] {
+    return [
+      new HeaderBlock(),
+      new FiscalBlock(),
+      new HomologBlock(),
+      new RuleBlock(),
+      new TotalsBlock(),
+      new RuleBlock(),
+      new PaymentsBlock(),
+      new RuleBlock(),
+      new AccessKeyBlock(),
+      new RuleBlock(),
+      new RecipientBlock(),
+      new ProtocolBlock(),
+      new QrBlock(),
+      new TributesBlock(),
+      new AdditionalBlock(),
+      new CreditsBlock(),
+    ];
+  }
+}
