@@ -23,6 +23,10 @@ export class ReceiptFonts {
     return font.getPath(text, left, y, size).toPathData(2);
   }
 
+  public measure(text: string, size: number, bold: boolean): number {
+    return this.font(bold).getAdvanceWidth(text, size);
+  }
+
   private font(bold: boolean): Font {
     if (bold) return (this.mediumFont ??= this.parse(medium));
     return (this.regularFont ??= this.parse(regular));
