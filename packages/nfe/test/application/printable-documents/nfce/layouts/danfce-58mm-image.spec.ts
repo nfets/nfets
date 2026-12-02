@@ -8,6 +8,9 @@ import {
   Danfce58mmImage,
   Danfce58mmReducedImage,
 } from '@nfets/nfe/application/printable-documents/nfce/layouts/danfce-58mm';
+import { DanfeSimplificado58mmImage } from '@nfets/nfe/application/printable-documents/nfe/layouts/danfe-simplificado-58mm';
+import { DanfeSimplificadoTipo258mmImage } from '@nfets/nfe/application/printable-documents/nfe/layouts/danfe-simplificado-tipo2-58mm';
+import type { DanfceImageDocument } from '@nfets/nfe/application/printable-documents/nfce/image/danfce-image-document';
 
 describe('Danfce58mmImage', () => {
   const render = jest.spyOn(SvgReceipt.prototype, 'render');
@@ -108,6 +111,48 @@ describe('Danfce58mmImage', () => {
 
     expect(image).toContain('<image ');
     expect(image).toContain(logo);
+  });
+
+  function nfeXml(name: string) {
+    return readFileSync(
+      path.join(__dirname, '..', '..', 'nfe', 'mocks', name),
+      'utf-8',
+    );
+  }
+
+  async function drawNfe(
+    source: string,
+    Layout: new (stream: Writable) => DanfceImageDocument,
+  ) {
+    const stream = new Writable({
+      write(_chunk, _encoding, callback) {
+        callback();
+      },
+    });
+    const doc = new Layout(stream);
+    await doc.build(source);
+    doc.end();
+  }
+
+  it('prints DANFE simplificado for an nfe that is not tipo 2', async () => {
+    await drawNfe(nfeXml('homolog-protocoled.xml'), DanfeSimplificado58mmImage);
+
+    expect(printed()).toContain('DANFE Simplificado');
+    expect(printed()).toContain('DESTINATÁRIO');
+    expect(printed()).not.toContain('DANFE Simplificado - Tipo 2');
+    expect(printed()).not.toContain(
+      'Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica',
+    );
+  });
+
+  it('prints DANFE simplificado tipo 2 only when tpImp is 6', async () => {
+    await drawNfe(
+      nfeXml('simplificado-tipo2.xml'),
+      DanfeSimplificadoTipo258mmImage,
+    );
+
+    expect(printed()).toContain('DANFE Simplificado - Tipo 2');
+    expect(printed()).toContain('CONSUMIDOR');
   });
 
   it('prints the credits line only when options.credits is set', async () => {

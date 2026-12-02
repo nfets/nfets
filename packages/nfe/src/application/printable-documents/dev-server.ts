@@ -13,6 +13,8 @@ import {
   Danfce58mmImage,
   Danfce58mmReducedImage,
 } from './nfce/layouts/danfce-58mm';
+import { DanfeSimplificado58mmImage } from './nfe/layouts/danfe-simplificado-58mm';
+import { DanfeSimplificadoTipo258mmImage } from './nfe/layouts/danfe-simplificado-tipo2-58mm';
 import { DanfeDefaultPdfDocument } from './nfe/layouts/danfe-default';
 import { DanfeSimplificadoTipo2PdfDocument } from './nfe/layouts/danfe-simplificado-tipo2';
 import { DanfeSimplificadoPdfDocument } from './nfe/layouts/danfe-simplificado';
@@ -92,6 +94,31 @@ app.get('/danfce-58mm-reduced', async (_, res) => {
 
   const doc = new Danfce58mmReducedImage(res);
   await doc.build(SAMPLE_NFCE_XML());
+  doc.end();
+});
+
+app.get('/danfe-simplificado-58mm', async (_, res) => {
+  res.set({
+    'Content-Type': 'image/png',
+    'Content-Disposition': 'inline; filename="danfe-simplificado-58mm.png"',
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+  });
+
+  const doc = new DanfeSimplificado58mmImage(res);
+  await doc.build(SAMPLE_NFE_XML('simplificado-tipo2.xml'));
+  doc.end();
+});
+
+app.get('/danfe-simplificado-tipo2-58mm', async (_, res) => {
+  res.set({
+    'Content-Type': 'image/png',
+    'Content-Disposition':
+      'inline; filename="danfe-simplificado-tipo2-58mm.png"',
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+  });
+
+  const doc = new DanfeSimplificadoTipo258mmImage(res);
+  await doc.build(SAMPLE_NFE_XML('simplificado-tipo2.xml'));
   doc.end();
 });
 
@@ -429,6 +456,8 @@ app.get('/', (_req, res) => {
     ['/danfe-rtc-maxlength-landscape', 'DANFE RTC paisagem, textos longos'],
     ['/danfe-simplificado', 'DANFE Simplificado'],
     ['/danfe-simplificado-etiqueta', 'DANFE Simplificado - Etiqueta'],
+    ['/danfe-simplificado-58mm', 'DANFE Simplificado 58 mm (PNG)'],
+    ['/danfe-simplificado-tipo2-58mm', 'DANFE Simplificado Tipo 2 58 mm (PNG)'],
     ['/danfe-simplificado-tipo2', 'DANFE Simplificado Tipo 2'],
     [
       '/danfe-simplificado-tipo2-services',

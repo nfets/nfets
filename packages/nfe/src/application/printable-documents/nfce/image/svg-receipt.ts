@@ -86,7 +86,7 @@ export class SvgReceipt {
     const left = PAD + imageWidth + 8;
     const column = width - PAD - left;
     const lines = block.lines.flatMap((line) =>
-      this.wrapWidth(line.text, line.size, column).map((value) => ({
+      this.wrapWidth(line.text, line.size, column, line.bold).map((value) => ({
         value,
         size: line.size,
         bold: line.bold,
@@ -130,7 +130,7 @@ export class SvgReceipt {
     width: number,
     href?: string,
   ): Drawn {
-    const lines = this.wrap(value, size, width);
+    const lines = this.wrap(value, size, width, bold);
     const anchor =
       align === 'center' ? 'middle' : align === 'right' ? 'end' : 'start';
     const x =
@@ -163,11 +163,16 @@ export class SvgReceipt {
     const inner = width - PAD * 2;
     const char = size * 0.56;
     const valueMax = Math.min(
-      Math.max(value.length * char, char),
+      Math.max(this.fonts.measure(value, size, bold), char),
       inner - char - PAIR_GAP,
     );
-    const labelLines = this.wrapWidth(label, size, inner - valueMax - PAIR_GAP);
-    const valueLines = this.wrapWidth(value, size, valueMax);
+    const labelLines = this.wrapWidth(
+      label,
+      size,
+      inner - valueMax - PAIR_GAP,
+      bold,
+    );
+    const valueLines = this.wrapWidth(value, size, valueMax, bold);
     const rows = Math.max(labelLines.length, valueLines.length);
     const parts: string[] = [];
     for (let row = 0; row < rows; row++) {
@@ -188,7 +193,7 @@ export class SvgReceipt {
   private columns(drawn: Drawn, block: ReceiptColumns, width: number): Drawn {
     const inner = width - PAD * 2;
     const lines = block.cells.map((cell, index) =>
-      this.wrapWidth(cell, block.size, inner * block.widths[index]),
+      this.wrapWidth(cell, block.size, inner * block.widths[index], block.bold),
     );
     const rows = Math.max(1, ...lines.map((line) => line.length));
     const parts: string[] = [];
@@ -224,21 +229,29 @@ export class SvgReceipt {
     };
   }
 
-  private wrap(value: string, size: number, width: number): string[] {
-    return this.wrapWidth(value, size, width - PAD * 2);
+  private wrap(
+    value: string,
+    size: number,
+    width: number,
+    bold: boolean,
+  ): string[] {
+    return this.wrapWidth(value, size, width - PAD * 2, bold);
   }
 
-  private wrapWidth(value: string, size: number, max: number): string[] {
-    const maxChars = Math.max(1, Math.floor(max / (size * 0.56)));
+  private wrapWidth(
+    value: string,
+    size: number,
+    max: number,
+    bold: boolean,
+  ): string[] {
+    const fits = (text: string) => this.fonts.measure(text, size, bold) <= max;
     return value.split('\n').flatMap((line) => {
-      const words = line
-        .split(' ')
-        .flatMap((word) => this.pieces(word, maxChars));
+      const words = line.split(' ').flatMap((word) => this.pieces(word, fits));
       const lines: string[] = [];
       let current = '';
       for (const word of words) {
         const next = current === '' ? word : `${current} ${word}`;
-        if (next.length <= maxChars) {
+        if (fits(next)) {
           current = next;
           continue;
         }
@@ -250,12 +263,17 @@ export class SvgReceipt {
     });
   }
 
-  private pieces(word: string, maxChars: number): string[] {
-    if (word.length <= maxChars) return [word];
+  private pieces(word: string, fits: (text: string) => boolean): string[] {
+    if (fits(word)) return [word];
     const parts: string[] = [];
-    for (let index = 0; index < word.length; index += maxChars)
-      parts.push(word.slice(index, index + maxChars));
-    return parts;
+    let rest = word;
+    while (!fits(rest)) {
+      let cut = 1;
+      while (cut < rest.length && fits(rest.slice(0, cut + 1))) cut++;
+      parts.push(rest.slice(0, cut));
+      rest = rest.slice(cut);
+    }
+    return rest === '' ? parts : [...parts, rest];
   }
 
   private rule(drawn: Drawn): Drawn {

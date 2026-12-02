@@ -32,6 +32,8 @@ export * from './printable-documents/nfe/layouts/danfe-default';
 export * from './printable-documents/nfe/layouts/danfe-simplificado-tipo2';
 export * from './printable-documents/nfe/layouts/danfe-simplificado';
 export * from './printable-documents/nfe/layouts/danfe-simplificado-etiqueta';
+export * from './printable-documents/nfe/layouts/danfe-simplificado-58mm';
+export * from './printable-documents/nfe/layouts/danfe-simplificado-tipo2-58mm';
 export * from './printable-documents/nfe/layouts/danfe-rtc';
 export * from './printable-documents/nfe/layouts/danfe-rtc-landscape';
 export * from './printable-documents/nfe/layouts/daevento';
