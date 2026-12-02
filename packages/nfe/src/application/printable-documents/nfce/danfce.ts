@@ -22,13 +22,14 @@ import {
 } from '@nfets/nfe/domain/entities/printable-documents/nfce';
 
 import type { Builder } from '@nfets/nfe/domain/entities/printable-documents/builder';
+import type { PrintableDocument } from '@nfets/nfe/domain/entities/printable-documents/printable-document';
 import { CancelMark } from './builder/cancel-mark';
 
 export interface DanfceNFeProc extends NFeProc {
   retEvento?: RetEvento | RetEvento[];
 }
 
-export abstract class DanfcePdfDocument {
+export abstract class DanfcePdfDocument implements PrintableDocument {
   declare public data: NFe;
   declare public protNFe?: ProtNFe;
   public events: RetEvento[] = [];

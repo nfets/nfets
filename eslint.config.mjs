@@ -18,6 +18,7 @@ export default [
       'packages/test/localstorage-polyfill.mjs',
       'packages/test/src/ttf-transformer.cjs',
       'packages/nfe/scripts/copy-receipt-fonts.cjs',
+      'packages/nfe/scripts/register-ttf.cjs',
     ],
   },
   // defaults

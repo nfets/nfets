@@ -17,6 +17,7 @@ import {
   type DanfePageSlice,
 } from '@nfets/nfe/domain/entities/printable-documents/nfe';
 import { defaultCreditsText } from '@nfets/nfe/domain/entities/printable-documents/nfce';
+import type { PrintableDocument } from '@nfets/nfe/domain/entities/printable-documents/printable-document';
 
 import type { DanfeBlock } from './builder/block';
 import { canhotoCutGap } from './builder/canhoto';
@@ -43,7 +44,7 @@ export interface DanfeNFeProc extends NFeProc {
   retEvento?: RetEvento | RetEvento[];
 }
 
-export abstract class DanfePdfDocument {
+export abstract class DanfePdfDocument implements PrintableDocument {
   declare public data: NFe;
   declare public protNFe?: ProtNFe;
   public events: RetEvento[] = [];

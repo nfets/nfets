@@ -16,6 +16,7 @@ import {
   type DanfeArea,
 } from '@nfets/nfe/domain/entities/printable-documents/nfe';
 import { defaultCreditsText } from '@nfets/nfe/domain/entities/printable-documents/nfce';
+import type { PrintableDocument } from '@nfets/nfe/domain/entities/printable-documents/printable-document';
 import events from '@nfets/nfe/services/events';
 
 import type { DaeventoBlock } from './builder/daevento-block';
@@ -36,7 +37,7 @@ export interface DaeventoDetEvento {
   [key: string]: unknown;
 }
 
-export abstract class DaeventoPdfDocument {
+export abstract class DaeventoPdfDocument implements PrintableDocument {
   declare public proc: ProcEventoNFe;
 
   public readonly builder: PdfBuilder;
