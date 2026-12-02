@@ -75,8 +75,9 @@ app.get('/danfce-58mm', async (_, res) => {
     'Cache-Control': 'no-cache, no-store, must-revalidate',
   });
 
-  const png = await Danfce58mmImage.png(SAMPLE_NFCE_XML());
-  res.end(png);
+  const doc = new Danfce58mmImage(res);
+  await doc.build(SAMPLE_NFCE_XML());
+  doc.end();
 });
 
 app.get('/danfce-payments', async (_, res) => {
@@ -162,7 +163,8 @@ app.get('/danfe-simplificado-tipo2', async (_, res) => {
 app.get('/danfe-simplificado-tipo2-cancelled', async (_, res) => {
   res.set({
     'Content-Type': 'application/pdf',
-    'Content-Disposition': 'inline; filename="danfe-simplificado-tipo2-cancelled.pdf"',
+    'Content-Disposition':
+      'inline; filename="danfe-simplificado-tipo2-cancelled.pdf"',
     'Cache-Control': 'no-cache, no-store, must-revalidate',
   });
 
@@ -265,7 +267,9 @@ app.get('/danfe-rtc-cancelled', async (req, res) => {
   const doc = new DanfeRtcPdfDocument(res);
   const { canhoto = 'true' } = req.query;
   if (canhoto === 'false') doc.options.showCanhoto = false;
-  await doc.build(withCancellation(SAMPLE_NFE_XML('rtc-homolog-protocoled.xml')));
+  await doc.build(
+    withCancellation(SAMPLE_NFE_XML('rtc-homolog-protocoled.xml')),
+  );
   doc.end();
 });
 
@@ -280,7 +284,9 @@ app.get('/danfe-rtc-landscape-cancelled', async (req, res) => {
   const doc = new DanfeRtcLandscapePdfDocument(res);
   const { canhoto = 'true' } = req.query;
   if (canhoto === 'false') doc.options.showCanhoto = false;
-  await doc.build(withCancellation(SAMPLE_NFE_XML('rtc-homolog-protocoled.xml')));
+  await doc.build(
+    withCancellation(SAMPLE_NFE_XML('rtc-homolog-protocoled.xml')),
+  );
   doc.end();
 });
 
@@ -388,6 +394,7 @@ app.get('/daevento-maxlength', async (req, res) => {
 app.get('/', (_req, res) => {
   const links = [
     ['/danfce', 'NFC-e'],
+    ['/danfce-58mm', 'NFC-e 58 mm (PNG)'],
     ['/danfce?logo=true', 'NFC-e com logo'],
     ['/danfce-reduced', 'NFC-e reduzida'],
     ['/danfce-payments', 'NFC-e todas formas de pagamento'],

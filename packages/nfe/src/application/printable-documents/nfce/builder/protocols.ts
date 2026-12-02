@@ -48,7 +48,9 @@ export class Protocols implements Builder {
 
     const { cUF } = this.context.data.infNFe.ide;
     const timezone = timezones[cUF];
-    const dhEmi = dateToolkit(_dhEmi).tz(timezone).format('DD/MM/YYYY HH:mm:ss');
+    const dhEmi = dateToolkit(_dhEmi)
+      .tz(timezone)
+      .format('DD/MM/YYYY HH:mm:ss');
 
     const font = this.context.defaults.font,
       bold = `${font}-Bold`;
@@ -135,7 +137,9 @@ export class Protocols implements Builder {
     const serie = _serie.padStart(3, '0');
     const { cUF } = this.context.data.infNFe.ide;
     const timezone = timezones[cUF];
-    const dhEmi = dateToolkit(_dhEmi).tz(timezone).format('DD/MM/YYYY HH:mm:ss');
+    const dhEmi = dateToolkit(_dhEmi)
+      .tz(timezone)
+      .format('DD/MM/YYYY HH:mm:ss');
 
     heights.push(
       this.builder.heightOfString(
