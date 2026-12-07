@@ -46,5 +46,9 @@ export class Emit implements IEmit {
 
   @IsOptional()
   @IsString()
+  public tpRegimeIBSCBS?: string;
+
+  @IsOptional()
+  @IsString()
   public ISUFEmit?: string;
 }

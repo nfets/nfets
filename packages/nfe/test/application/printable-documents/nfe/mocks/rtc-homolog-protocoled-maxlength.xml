@@ -43,7 +43,9 @@
         </enderEmit>
         <IE>99999999999999</IE>
         <IEST>99999999999999</IEST>
-        <CRT>3</CRT>
+        <CRT>2</CRT>
+        <tpRegimeIBSCBS>3</tpRegimeIBSCBS>
+        <ISUFEmit>99999999999999</ISUFEmit>
       </emit>
       <dest>
         <CNPJ>12345678000199</CNPJ>

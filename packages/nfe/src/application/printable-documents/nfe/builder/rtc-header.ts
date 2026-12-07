@@ -1,13 +1,10 @@
 import type { DanfeFieldCell } from '@nfets/nfe/domain/entities/printable-documents/nfe';
-import type { Emit } from '@nfets/nfe/domain/entities/nfe/inf-nfe/emit';
 
 import { Header } from './header';
 
-interface EmitWithIbsRegime extends Emit {
-  tpRegApur?: string;
-}
-
 export class RtcHeader extends Header {
+  private static readonly WEIGHT_SCALE = 200;
+
   protected readonly crt: Record<string, string> = {
     '1': '1 - SIMPLES NACIONAL',
     '2': '2 - SIMPLES NACIONAL - EXCESSO DE SUBLIMITE',
@@ -15,20 +12,44 @@ export class RtcHeader extends Header {
     '4': '4 - MEI',
   };
 
+  protected readonly tpRegimeIBSCBS: Record<string, string> = {
+    '1': '1 - SIMPLES NACIONAL (CRT=1 OU 2) COM OPÇÃO PELO REGIME REGULAR DO IBS E DA CBS',
+    '2': '2 - REGIME NORMAL COM OPÇÃO PENDENTE PELO SIMPLES NACIONAL (CRT=1), SEM REGIME REGULAR DO IBS E DA CBS',
+    '3': '3 - REGIME NORMAL COM OPÇÃO PENDENTE PELO SIMPLES NACIONAL (CRT=2, EXCESSO DE SUBLIMITE), SEM REGIME REGULAR DO IBS E DA CBS',
+    '4': '4 - REGIME NORMAL COM OPÇÃO PENDENTE PELO SIMPLES NACIONAL (CRT=1 OU 2), COM REGIME REGULAR DO IBS E DA CBS',
+  };
+
   protected ibsApurationRegime(): string | undefined {
-    const { tpRegApur } = this.infNFe.emit as EmitWithIbsRegime;
-    const value = this.format.sanitize(tpRegApur);
-    return value || undefined;
+    const { tpRegimeIBSCBS } = this.infNFe.emit;
+    if (!tpRegimeIBSCBS) return void 0;
+    return this.format.sanitize(
+      this.tpRegimeIBSCBS[tpRegimeIBSCBS] ?? tpRegimeIBSCBS,
+    );
+  }
+
+  protected compactWeight(label: string, value: string): number {
+    const content = Math.max(
+      this.fields.widthOf(label, { size: this.fields.labelSize }),
+      this.fields.widthOf(value, { size: this.fields.valueSize }),
+    );
+    const outer = content + this.fields.padding * 2;
+    return Math.ceil(
+      (outer * RtcHeader.WEIGHT_SCALE) / this.context.contentWidth,
+    );
   }
 
   protected registrationRows(): DanfeFieldCell[][] {
     const { emit } = this.infNFe;
     const regime = this.ibsApurationRegime();
+    const crtLabel = 'CÓDIGO DO REGIME TRIBUTÁRIO';
+    const crtValue = this.crt[emit.CRT] ?? emit.CRT;
+    const crtWeight = regime ? this.compactWeight(crtLabel, crtValue) : 1;
     const crt: DanfeFieldCell = {
-      label: 'CÓDIGO DO REGIME TRIBUTÁRIO',
-      value: this.crt[emit.CRT] ?? emit.CRT,
-      weight: regime ? 45 : 1,
+      label: crtLabel,
+      value: crtValue,
+      weight: crtWeight,
     };
+
     const identity: DanfeFieldCell[] = [
       {
         label: 'INSCRIÇÃO ESTADUAL',
@@ -53,7 +74,7 @@ export class RtcHeader extends Header {
           {
             label: 'TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS',
             value: regime,
-            weight: 55,
+            weight: RtcHeader.WEIGHT_SCALE - crtWeight,
           },
         ]
       : [crt];

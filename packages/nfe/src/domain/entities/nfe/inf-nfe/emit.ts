@@ -23,5 +23,6 @@ export interface Emit {
   IM?: string;
   CNAE?: string;
   CRT: string;
+  tpRegimeIBSCBS?: string;
   ISUFEmit?: string;
 }
