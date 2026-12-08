@@ -13,6 +13,8 @@ import { Type } from 'class-transformer';
 import { CBSTot } from './ibscbs/cbs-tot';
 import { IBSMonoTot } from './ibscbs/ibs-mono-tot';
 import { EstornoCredTot } from './ibscbs/estorno-cred-tot';
+import { GTribSNTot } from './ibscbs/g-trib-sn-tot';
+import type { GTribSNTot as IGTribSNTot } from '@nfets/nfe/domain/entities/nfe/inf-nfe/total';
 
 export class IBSCBSTot implements IIBSCBSTot {
   @IsOptional()
@@ -38,4 +40,9 @@ export class IBSCBSTot implements IIBSCBSTot {
   @ValidateNested()
   @Type(() => EstornoCredTot)
   public gEstornoCred?: IEstornoCredTot;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => GTribSNTot)
+  public gTribSN?: IGTribSNTot;
 }

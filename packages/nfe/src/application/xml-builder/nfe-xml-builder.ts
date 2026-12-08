@@ -314,6 +314,14 @@ export class NfeXmlBuilder<
               },
             }
           : {}),
+        ...(incomingIbs?.gTribSN != null || currentIbs?.gTribSN != null
+          ? {
+              gTribSN: {
+                ...currentIbs?.gTribSN,
+                ...incomingIbs?.gTribSN,
+              } as NonNullable<IIBSCBSTot['gTribSN']>,
+            }
+          : {}),
       },
       ISTot:
         currentIs || incomingIs ? { ...currentIs, ...incomingIs } : currentIs,

@@ -40,6 +40,7 @@ export interface Prod {
   vOutro?: DecimalValue;
   indTot?: string;
   indBemMovelUsado?: string;
+  cAtivSN?: string;
   DI?: DI[];
   detExport?: DetExport[];
   xPed?: string;

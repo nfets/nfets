@@ -76,6 +76,12 @@ export interface IBSCBSTot {
   gCBS?: CBSTot;
   gMono?: IBSMonoTot;
   gEstornoCred?: EstornoCredTot;
+  gTribSN?: GTribSNTot;
+}
+
+export interface GTribSNTot {
+  vIBSSN: DecimalValue;
+  vCBSSN: DecimalValue;
 }
 
 export type EstornoCredTot = {

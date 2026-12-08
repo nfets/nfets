@@ -143,6 +143,10 @@ export class Prod implements IProd {
   public indBemMovelUsado?: string;
 
   @IsOptional()
+  @IsString()
+  public cAtivSN?: string;
+
+  @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @ArrayMaxSize(100)

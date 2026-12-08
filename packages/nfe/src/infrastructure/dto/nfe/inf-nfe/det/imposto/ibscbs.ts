@@ -7,6 +7,7 @@ import { EstornoCred } from './ibscbs/estorno-credito';
 import { AjusteCompet } from './ibscbs/ajuste-compet';
 import { IBSCBSMono } from './ibscbs/ibscbs-mono';
 import { GIBSCBS } from './ibscbs/gibscbs';
+import { GTribSN } from './ibscbs/g-trib-sn';
 import { Type } from 'class-transformer';
 
 export class IBSCBS implements IIBSCBS {
@@ -56,4 +57,9 @@ export class IBSCBS implements IIBSCBS {
   @ValidateNested()
   @Type(() => GIBSCBS)
   public gIBSCBS?: GIBSCBS;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => GTribSN)
+  public gTribSN?: GTribSN;
 }

@@ -5,6 +5,7 @@ import { type EstornoCred } from './ibscbs/estorno-credito';
 import { type AjusteCompet } from './ibscbs/ajuste-compet';
 import { type IBSCBSMono } from './ibscbs/ibscbs-mono';
 import { type GIBSCBS } from './ibscbs/gibscbs';
+import { type GTribSN } from './ibscbs/g-trib-sn';
 
 export interface IBSCBS {
   gTransfCred?: TransferenciaCredito;
@@ -16,5 +17,6 @@ export interface IBSCBS {
   cClassTrib?: string;
   indDoacao?: string;
   gIBSCBS?: GIBSCBS;
+  gTribSN?: GTribSN;
   CST?: string;
 }
