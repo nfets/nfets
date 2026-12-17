@@ -93,8 +93,8 @@ describe('DanfceReduced', () => {
       expectInOrder(text.slice(index))
         .toContain('Qtde. Total de Itens')
         .toContain('21')
-        .toContain('Valor Total R$')
-        .toContain('Valor a Pagar R$')
+        .toContain('Valor Total dos Produtos')
+        .toContain('Valor a Pagar')
 
         // Payments section
         .toContain('Forma de Pagamento')
@@ -204,8 +204,8 @@ IBPT/empresometro.com.br 0D61CD`,
       expectInOrder(text.slice(index))
         .toContain('Qtde. Total de Itens')
         .toContain('21')
-        .toContain('Valor Total R$')
-        .toContain('Valor a Pagar R$')
+        .toContain('Valor Total dos Produtos')
+        .toContain('Valor a Pagar')
 
         // Payments section
         .toContain('Forma de Pagamento')
@@ -307,8 +307,8 @@ VALOR FISCAL`,
       expectInOrder(text.slice(index))
         .toContain('Qtde. Total de Itens')
         .toContain('21')
-        .toContain('Valor Total R$')
-        .toContain('Valor a Pagar R$')
+        .toContain('Valor Total dos Produtos')
+        .toContain('Valor a Pagar')
 
         // Payments section
         .toContain('Forma de Pagamento')
@@ -415,8 +415,8 @@ VALOR FISCAL`,
       expectInOrder(text.slice(index))
         .toContain('Qtde. Total de Itens')
         .toContain('21')
-        .toContain('Valor Total R$')
-        .toContain('Valor a Pagar R$')
+        .toContain('Valor Total dos Produtos')
+        .toContain('Valor a Pagar')
 
         // Payments section
         .toContain('Forma de Pagamento')

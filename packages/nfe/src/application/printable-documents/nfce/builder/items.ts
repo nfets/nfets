@@ -20,7 +20,7 @@ export class Items implements Builder {
   }
 
   protected get columnStyles() {
-    return [12, 24, '*', 28, 30, 26, 30];
+    return [12, 24, '*', 28, 30, 30];
   }
 
   protected get rowStyles() {
@@ -40,7 +40,6 @@ export class Items implements Builder {
       { font, text: 'descrição' },
       { font, align: { x: 'right' }, text: 'qtde', textOptions: noWrap },
       { font, align: { x: 'right' }, text: 'unit.', textOptions: noWrap },
-      { font, align: { x: 'right' }, text: 'desc.', textOptions: noWrap },
       { font, align: { x: 'right' }, text: 'total', textOptions: noWrap },
     ];
   }
@@ -69,16 +68,36 @@ export class Items implements Builder {
     const values = [
       this.valueCell(`${this.context.currency(qCom, 4)} ${uCom}`),
       this.valueCell(this.context.currency(vUnCom, 10)),
-      this.valueCell(this.context.currency(vDesc ?? 0)),
       this.valueCell(this.context.currency(vProd)),
     ];
+
+    const rows = this.productRows(nItemCell, cProdCell, cProd, xProd, values);
+
+    if (this.context.isValueNotEmpty(vDesc)) {
+      rows.push([
+        { colSpan: 5, font, align: { x: 'right' }, text: 'Desconto' },
+        this.valueCell(this.context.currency(vDesc)),
+      ]);
+    }
+
+    return rows;
+  }
+
+  protected productRows(
+    nItemCell: CellOptions,
+    cProdCell: CellOptions,
+    cProd: string,
+    xProd: string,
+    values: CellOptions[],
+  ): CellOptions[][] {
+    const font = { size: this.context.options.textFontSize };
 
     const cProdWidth = this.builder.widthOfString(cProd);
     const cProdMaxWidth = this.columnStyles[1] as number;
 
     if (cProdWidth >= cProdMaxWidth) {
       return [
-        [nItemCell, { colSpan: 6, font, text: `${cProd} ${xProd}` }],
+        [nItemCell, { colSpan: 5, font, text: `${cProd} ${xProd}` }],
         [{ colSpan: 3 }, ...values],
       ];
     }
@@ -88,7 +107,7 @@ export class Items implements Builder {
 
     if (xProdWidth >= xProdMaxWidth) {
       return [
-        [nItemCell, cProdCell, { colSpan: 5, font, text: xProd }],
+        [nItemCell, cProdCell, { colSpan: 4, font, text: xProd }],
         [{ colSpan: 3 }, ...values],
       ];
     }
@@ -101,7 +120,7 @@ export class Items implements Builder {
     }
 
     return [
-      [nItemCell, cProdCell, { colSpan: 5, font, text: xProd }],
+      [nItemCell, cProdCell, { colSpan: 4, font, text: xProd }],
       [{ colSpan: 3 }, ...values],
     ];
   }
@@ -222,31 +241,21 @@ export class Items implements Builder {
     const spacingBefore = line * 0.5;
     const headerSpacing = line * 0.5;
 
-    const items = det.reduce((acc, it) => {
-      const rows = this.item(it);
-      const [firstRow] = rows;
+    const { top, bottom } = this.defaultStyle.padding;
+    const padding = top + bottom;
 
-      const firstRowHeight = this.calculateRowHeight(firstRow, line);
-
-      let secondRowHeight = 0;
-      if (rows.length > 1) {
-        const calculatedHeight = this.calculateRowHeight(rows[1], line);
-        secondRowHeight = Math.max(line, calculatedHeight);
-      }
-
-      const { top, bottom } = this.defaultStyle.padding;
-      const padding = top + bottom;
-
-      const rowSpacing = rows.length > 1 ? line * 0.2 : 0;
-
-      return (
+    const items = det.reduce(
+      (acc, it) =>
         acc +
-        firstRowHeight +
-        secondRowHeight +
-        rows.length * padding +
-        rowSpacing
-      );
-    }, 0);
+        this.item(it).reduce((sum, row, index) => {
+          const calculatedHeight = this.calculateRowHeight(row, line);
+          const rowHeight =
+            index === 0 ? calculatedHeight : Math.max(line, calculatedHeight);
+          const rowSpacing = index > 0 ? line * 0.2 : 0;
+          return sum + rowHeight + padding + rowSpacing;
+        }, 0),
+      0,
+    );
 
     const tablePadding = line * 2;
 

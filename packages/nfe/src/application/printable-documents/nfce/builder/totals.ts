@@ -41,9 +41,9 @@ export class Totals implements Builder {
         this.context.data.infNFe.total.ICMSTot,
       { vServ } = this.context.data.infNFe.total.ISSQNtot ?? {};
 
-    this.conditionalRowValue('Valor Total R$', vProd);
+    this.conditionalRowValue('Valor Total dos Produtos', vProd);
     this.conditionalRowValue('Valor dos Serviços R$', vServ);
-    this.conditionalRowValue('Desconto total R$', vDesc, '-');
+    this.conditionalRowValue('Valor Total dos Descontos', vDesc, '-');
     this.conditionalRowValue('Frete total R$', vFrete);
     this.conditionalRowValue('Seguro total R$', vSeg);
     this.conditionalRowValue('Outras despesas total R$', vOutro);
@@ -61,7 +61,7 @@ export class Totals implements Builder {
       .row(
         { columns: 2, left, right },
         (options) =>
-          this.builder.text('Valor a Pagar R$', {
+          this.builder.text('Valor a Pagar', {
             ...options,
             align: 'left',
           }),

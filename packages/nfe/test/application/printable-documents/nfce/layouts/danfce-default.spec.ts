@@ -85,7 +85,6 @@ describe('DanfceDefault', () => {
         .toContain('descrição')
         .toContain('qtde')
         .toContain('unit.')
-        .toContain('desc.')
         .toContain('total')
 
         // Sample items from XML
@@ -107,8 +106,8 @@ describe('DanfceDefault', () => {
         // Totals section
         .toContain('Qtde. Total de Itens')
         .toContain('21')
-        .toContain('Valor Total R$')
-        .toContain('Valor a Pagar R$')
+        .toContain('Valor Total dos Produtos')
+        .toContain('Valor a Pagar')
 
         // Payments section
         .toContain('Forma de Pagamento')
@@ -210,7 +209,6 @@ IBPT/empresometro.com.br 0D61CD`,
         .toContain('descrição')
         .toContain('qtde')
         .toContain('unit.')
-        .toContain('desc.')
         .toContain('total')
 
         // first item
@@ -219,7 +217,6 @@ IBPT/empresometro.com.br 0D61CD`,
         .toContain('Coca cola Lata 350ml')
         .toContain('1,00 UN')
         .toContain('10,00')
-        .toContain('0,00')
         .toContain('10,00')
 
         // nItem 18
@@ -231,7 +228,6 @@ IBPT/empresometro.com.br 0D61CD`,
         .toContain('ver se o layout quebra a linha corretamente quando a des')
         .toContain('1,00 UN')
         .toContain('10,00')
-        .toContain('0,00')
         .toContain('10,00')
 
         // last item
@@ -240,14 +236,13 @@ IBPT/empresometro.com.br 0D61CD`,
         .toContain('Coca cola Lata 350ml')
         .toContain('1,00 UN')
         .toContain('10,00')
-        .toContain('0,00')
         .toContain('10,00')
 
         // Totals section
         .toContain('Qtde. Total de Itens')
         .toContain('21')
-        .toContain('Valor Total R$')
-        .toContain('Valor a Pagar R$')
+        .toContain('Valor Total dos Produtos')
+        .toContain('Valor a Pagar')
 
         // Payments section
         .toContain('Forma de Pagamento')
@@ -340,7 +335,6 @@ VALOR FISCAL`,
         .toContain('descrição')
         .toContain('qtde')
         .toContain('unit.')
-        .toContain('desc.')
         .toContain('total')
 
         // Sample items from XML
@@ -362,8 +356,8 @@ VALOR FISCAL`,
         // Totals section
         .toContain('Qtde. Total de Itens')
         .toContain('21')
-        .toContain('Valor Total R$')
-        .toContain('Valor a Pagar R$')
+        .toContain('Valor Total dos Produtos')
+        .toContain('Valor a Pagar')
 
         // Payments section
         .toContain('Forma de Pagamento')
@@ -463,7 +457,6 @@ VALOR FISCAL`,
         .toContain('descrição')
         .toContain('qtde')
         .toContain('unit.')
-        .toContain('desc.')
         .toContain('total')
 
         // Sample items from XML
@@ -485,8 +478,8 @@ VALOR FISCAL`,
         // Totals section
         .toContain('Qtde. Total de Itens')
         .toContain('21')
-        .toContain('Valor Total R$')
-        .toContain('Valor a Pagar R$')
+        .toContain('Valor Total dos Produtos')
+        .toContain('Valor a Pagar')
 
         // Payments section
         .toContain('Forma de Pagamento')
@@ -525,6 +518,45 @@ Pendente de autorização`,
 
         // assert always have 1 page with correct height
         .toContain('-- 1 of 1 --');
+    } finally {
+      await parser.destroy();
+    }
+  });
+
+  it('prints gross item totals with a discount line only under discounted items', async () => {
+    await danfce.build(
+      readFileSync(
+        path.join(__dirname, '..', 'mocks', 'nfce-rtc-services.xml'),
+      ).toString('utf-8'),
+    );
+
+    await new Promise<void>(
+      (resolve) => (danfce.end(), stream.on('finish', () => resolve())),
+    );
+
+    const parser = new PDFParse({ data: readFileSync(file) });
+
+    try {
+      const { text } = await parser.getText();
+      const items = text.slice(text.indexOf('P001'), text.indexOf('P002'));
+
+      expect(text).not.toContain('desc.');
+      expect(items.match(/Desconto/g)).toHaveLength(1);
+
+      expectInOrder(text)
+        .toContain('P001')
+        .toContain('1.000,00')
+        .toContain('S001')
+        .toContain('300,00')
+        .toContain('Desconto')
+        .toContain('40,00')
+        .toContain('P002')
+        .toContain('Valor Total dos Produtos')
+        .toContain('2.100,00')
+        .toContain('Valor Total dos Descontos')
+        .toContain('-40,00')
+        .toContain('Valor a Pagar')
+        .toContain('2.385,00');
     } finally {
       await parser.destroy();
     }

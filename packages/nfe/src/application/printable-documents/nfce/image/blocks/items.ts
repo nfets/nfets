@@ -42,6 +42,9 @@ export class ItemsBlock extends ReceiptMarkup implements DanfceImageBlock {
           18,
           false,
         ),
+        ...(this.filled(item.prod.vDesc)
+          ? [this.pair('Desconto', this.money(item.prod.vDesc), 18, false)]
+          : []),
         this.gap(6),
       ]),
     ];

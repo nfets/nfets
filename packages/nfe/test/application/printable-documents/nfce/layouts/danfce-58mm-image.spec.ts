@@ -65,7 +65,7 @@ describe('Danfce58mmImage', () => {
     expect(printed()).toContain('CÓDIGO');
     expect(printed()).toContain('DESCRIÇÃO');
     expect(printed()).toContain('QTD');
-    expect(printed()).toContain('Valor a Pagar R$');
+    expect(printed()).toContain('Valor a Pagar');
     expect(printed()).not.toContain('gerado por github.com/nfets/nfets');
     expect(image).toContain('<rect ');
   });
@@ -81,7 +81,25 @@ describe('Danfce58mmImage', () => {
     doc.end();
 
     expect(printed()).not.toContain('DESCRIÇÃO');
-    expect(printed()).toContain('Valor a Pagar R$');
+    expect(printed()).toContain('Valor a Pagar');
+  });
+
+  it('prints a discount line only under discounted items and the totals summary', async () => {
+    await draw(xml('nfce-rtc-services.xml'));
+
+    const blocks = render.mock.calls.at(-1)?.[0].blocks ?? [];
+    const discounts = blocks.filter(
+      (block) => block.kind === 'pair' && block.label === 'Desconto',
+    );
+
+    expect(discounts).toEqual([
+      expect.objectContaining({ label: 'Desconto', value: '40,00' }),
+    ]);
+    expect(printed()).toContain('Valor Total dos Produtos');
+    expect(printed()).toContain('Valor Total dos Descontos');
+    expect(printed()).toContain('-40,00');
+    expect(printed()).not.toContain('Valor Total R$');
+    expect(printed()).not.toContain('Desconto total R$');
   });
 
   it('marks a normal emission that is still without protocol', async () => {
