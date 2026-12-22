@@ -2,6 +2,7 @@ import type { DecimalValue } from '@nfets/core/domain';
 import {
   ArrayMaxSize,
   IsArray,
+  IsIn,
   IsObject,
   IsOptional,
   IsString,
@@ -20,6 +21,7 @@ import type { Med as IMed } from '@nfets/nfe/domain/entities/nfe/inf-nfe/det/med
 import type { Arma as IArma } from '@nfets/nfe/domain/entities/nfe/inf-nfe/det/arma';
 import type { Comb as IComb } from '@nfets/nfe/domain/entities/nfe/inf-nfe/det/comb';
 import type { GCred as IGCred } from '@nfets/nfe/domain/entities/nfe/inf-nfe/det/g-cred';
+import type { IdentProd as IIdentProd } from '@nfets/nfe/domain/entities/nfe/inf-nfe/det/ident-prod';
 
 import { Rastro } from './rastro';
 import { Choice } from '@nfets/core/application';
@@ -32,6 +34,7 @@ import { Med } from './med';
 import { Arma } from './arma';
 import { Comb } from './comb';
 import { GCred } from './g-cred';
+import { IdentProd } from './ident-prod';
 
 @Choice<IProd>({ properties: ['veicProd', 'med', 'arma', 'comb'] })
 export class Prod implements IProd {
@@ -103,6 +106,14 @@ export class Prod implements IProd {
   @TransformDecimal({ fixed: 2 })
   public vProd!: DecimalValue;
 
+  @IsOptional()
+  @TransformDecimal({ fixed: 10 })
+  public vUnComLiq?: DecimalValue;
+
+  @IsOptional()
+  @TransformDecimal({ fixed: 2 })
+  public vProdLiq?: DecimalValue;
+
   @IsString()
   public cEANTrib!: string;
 
@@ -139,7 +150,7 @@ export class Prod implements IProd {
   public indTot!: string;
 
   @IsOptional()
-  @IsString()
+  @IsIn(['1', '2', '3'])
   public indBemMovelUsado?: string;
 
   @IsOptional()
@@ -219,4 +230,14 @@ export class Prod implements IProd {
   @IsOptional()
   @IsString()
   public nRECOPI?: string;
+
+  @IsOptional()
+  @IsString()
+  public nDPI?: string;
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => IdentProd)
+  public identProd?: IIdentProd;
 }

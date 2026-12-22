@@ -1,7 +1,9 @@
 import { IsOptional, IsString, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { EnderDest } from './ender-dest';
+import { IdentificacaoAdicional } from '../identificacao-adicional';
 
+import type { IdentificacaoAdicional as IIdentificacaoAdicional } from '@nfets/nfe/domain/entities/nfe/inf-nfe/identificacao-adicional';
 import type { Dest as IDest } from '@nfets/nfe/domain/entities/nfe/inf-nfe/dest';
 import type { EnderDest as IEnderDest } from '@nfets/nfe/domain/entities/nfe/inf-nfe/dest';
 import { Choice } from '@nfets/core/application';
@@ -47,4 +49,13 @@ export class Dest implements IDest {
   @IsOptional()
   @IsString()
   public email?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => IdentificacaoAdicional)
+  public gIdentificacaoAdicional?: IIdentificacaoAdicional;
+
+  @IsOptional()
+  @IsString()
+  public cCIBObra?: string;
 }

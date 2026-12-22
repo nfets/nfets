@@ -44,4 +44,8 @@ export class CredPresOper implements ICredPresOper {
 
   @IsString()
   public cCredPres!: string;
+
+  @IsOptional()
+  @IsString()
+  public xDecPag?: string;
 }

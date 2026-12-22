@@ -1,5 +1,5 @@
 import { EstornoCred as IEstornoCred } from '@nfets/nfe/domain/entities/nfe/inf-nfe/det/imposto/ibscbs/estorno-credito';
-import { IsString } from 'class-validator';
+import { IsOptional, IsString } from 'class-validator';
 
 export class EstornoCred implements IEstornoCred {
   @IsString()
@@ -7,4 +7,8 @@ export class EstornoCred implements IEstornoCred {
 
   @IsString()
   public vCBSEstCred!: string;
+
+  @IsOptional()
+  @IsString()
+  public dPerda?: string;
 }

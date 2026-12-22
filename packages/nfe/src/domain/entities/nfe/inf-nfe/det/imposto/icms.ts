@@ -49,6 +49,7 @@ export interface ICMS {
   ICMSSN202?: ICMSSN202;
   ICMSSN500?: ICMSSN500;
   ICMSSN900?: ICMSSN900;
+  ICMSPrevistoPagtoAntecip?: ICMSPrevistoPagtoAntecip;
 }
 
 export interface ICMS00 {
@@ -325,6 +326,10 @@ export interface ICMSPart {
   vICMSST?: DecimalValue;
   pBCOp?: DecimalValue;
   UFST?: string;
+}
+
+export interface ICMSPrevistoPagtoAntecip {
+  vICMSPrevisto: DecimalValue;
 }
 
 export interface ICMSST {

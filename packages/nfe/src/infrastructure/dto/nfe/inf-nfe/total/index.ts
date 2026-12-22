@@ -18,6 +18,10 @@ import { TransformDecimal } from '@nfets/core';
 import type { DecimalValue } from '@nfets/core/domain';
 
 export class Total implements ITotal {
+  @IsOptional()
+  @TransformDecimal({ fixed: 2 })
+  public vProdLiqTot?: DecimalValue;
+
   @ValidateNested()
   @Type(() => ICMSTot)
   public ICMSTot!: IICMSTot;

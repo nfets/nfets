@@ -11,4 +11,5 @@ export interface CBS {
   gRed?: Red;
   gALCZFMCBS?: ALCZFMCBS;
   vCBS: DecimalValue;
+  indTransicao408?: '1';
 }

@@ -62,6 +62,7 @@ export interface ISTot {
 }
 
 export interface Total {
+  vProdLiqTot?: DecimalValue;
   ICMSTot: ICMSTot;
   ISSQNtot?: ISSQNtot;
   retTrib?: RetTrib;

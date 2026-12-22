@@ -3,6 +3,7 @@ export interface CredPresOper {
   gCBSCredPres?: CBSCredPres;
   vBCCredPres: string;
   cCredPres: string;
+  xDecPag?: string;
 }
 
 export interface IBSCredPres {
