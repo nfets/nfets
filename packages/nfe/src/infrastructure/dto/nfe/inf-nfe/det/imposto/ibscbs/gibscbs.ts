@@ -8,6 +8,7 @@ import { Type } from 'class-transformer';
 import { IBSMun } from './ibs-mun';
 import { IBSUF } from './ibs-uf';
 import { CBS } from './cbs';
+import { RedBC } from './red-bc';
 
 export class GIBSCBS implements IGIBSCBS {
   @TransformDecimal({ fixed: 2 })
@@ -25,6 +26,11 @@ export class GIBSCBS implements IGIBSCBS {
 
   @TransformDecimal({ fixed: 2 })
   public vIBS!: DecimalValue;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RedBC)
+  public gRedBC?: RedBC;
 
   @IsOptional()
   @ValidateNested()

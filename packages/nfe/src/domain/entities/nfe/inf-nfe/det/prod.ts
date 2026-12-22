@@ -9,6 +9,7 @@ import type { Med } from './med';
 import type { Arma } from './arma';
 import type { Comb } from './comb';
 import type { GCred } from './g-cred';
+import type { IdentProd } from './ident-prod';
 
 export interface Prod {
   cProd: string;
@@ -29,6 +30,8 @@ export interface Prod {
   qCom: DecimalValue;
   vUnCom: DecimalValue;
   vProd: DecimalValue;
+  vUnComLiq?: DecimalValue;
+  vProdLiq?: DecimalValue;
   cEANTrib?: string;
   cBarraTrib?: string;
   uTrib: string;
@@ -54,4 +57,6 @@ export interface Prod {
   arma?: Arma[];
   comb?: Comb;
   nRECOPI?: string;
+  nDPI?: string;
+  identProd?: IdentProd;
 }

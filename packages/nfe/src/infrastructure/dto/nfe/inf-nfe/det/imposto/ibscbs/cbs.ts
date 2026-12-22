@@ -1,5 +1,5 @@
 import { CBS as ICBS } from '@nfets/nfe/domain/entities/nfe/inf-nfe/det/imposto/ibscbs/cbs';
-import { IsOptional, ValidateNested } from 'class-validator';
+import { IsIn, IsOptional, ValidateNested } from 'class-validator';
 import { TransformDecimal } from '@nfets/core/application';
 import type { DecimalValue } from '@nfets/core/domain';
 import { Type } from 'class-transformer';
@@ -34,4 +34,8 @@ export class CBS implements ICBS {
 
   @TransformDecimal({ fixed: 2 })
   public vCBS!: DecimalValue;
+
+  @IsOptional()
+  @IsIn(['1'])
+  public indTransicao408?: '1';
 }

@@ -27,6 +27,7 @@ import type {
   ICMSSN500 as IICMSSN500,
   ICMSSN900 as IICMSSN900,
 } from '@nfets/nfe/domain/entities/nfe/inf-nfe/det/imposto/icms';
+import type { ICMSPrevistoPagtoAntecip as IICMSPrevistoPagtoAntecip } from '@nfets/nfe/domain/entities/nfe/inf-nfe/det/imposto/icms';
 import type { ICMSST as IICMSST } from '@nfets/nfe/domain/entities/nfe/inf-nfe/det/imposto/icms';
 import type { ICMSPart as IICMSPart } from '@nfets/nfe/domain/entities/nfe/inf-nfe/det/imposto/icms';
 import type { ICMS as IICMS } from '@nfets/nfe/domain/entities/nfe/inf-nfe/det/imposto/icms';
@@ -686,6 +687,11 @@ export class ICMSPart implements IICMSPart {
   public UFST?: string;
 }
 
+export class ICMSPrevistoPagtoAntecip implements IICMSPrevistoPagtoAntecip {
+  @TransformDecimal({ fixed: 2 })
+  public vICMSPrevisto!: DecimalValue;
+}
+
 export class ICMSST implements IICMSST {
   @IsString()
   public orig!: string;
@@ -917,6 +923,7 @@ export class ICMSSN900 implements IICMSSN900 {
     'ICMSSN202',
     'ICMSSN500',
     'ICMSSN900',
+    'ICMSPrevistoPagtoAntecip',
   ],
 })
 export class ICMS implements IICMS {
@@ -1024,4 +1031,9 @@ export class ICMS implements IICMS {
   @ValidateNested()
   @Type(() => ICMSSN900)
   public ICMSSN900?: IICMSSN900;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ICMSPrevistoPagtoAntecip)
+  public ICMSPrevistoPagtoAntecip?: IICMSPrevistoPagtoAntecip;
 }

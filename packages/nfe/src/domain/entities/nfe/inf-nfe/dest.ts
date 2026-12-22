@@ -1,3 +1,5 @@
+import type { IdentificacaoAdicional } from './identificacao-adicional';
+
 export interface EnderDest {
   xLgr?: string;
   nro?: string;
@@ -23,4 +25,6 @@ export interface Dest {
   ISUF?: string;
   IM?: string;
   email?: string;
+  gIdentificacaoAdicional?: IdentificacaoAdicional;
+  cCIBObra?: string;
 }

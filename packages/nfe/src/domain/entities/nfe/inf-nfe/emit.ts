@@ -1,3 +1,6 @@
+import type { IdentificacaoAdicional } from './identificacao-adicional';
+import type { ContranotaPR } from './emit/contranota-pr';
+
 export interface EnderEmit {
   xLgr: string;
   nro: string;
@@ -25,4 +28,6 @@ export interface Emit {
   CRT: string;
   tpRegimeIBSCBS?: string;
   ISUFEmit?: string;
+  gIdentificacaoAdicional?: IdentificacaoAdicional;
+  gContranotaPR?: ContranotaPR;
 }

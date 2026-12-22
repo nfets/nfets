@@ -9,4 +9,8 @@ export class TransferenciaCredito implements ITransferenciaCredito {
   @IsOptional()
   @IsString()
   public vCBS?: string;
+
+  @IsOptional()
+  @IsString()
+  public competApur?: string;
 }

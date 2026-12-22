@@ -1,5 +1,5 @@
 import { DFeReferenciado as IDFeReferenciado } from '@nfets/nfe/domain/entities/nfe/inf-nfe/det/dfe-referenciado';
-import { IsOptional, IsString } from 'class-validator';
+import { IsIn, IsOptional, IsString } from 'class-validator';
 
 export class DFeReferenciado implements IDFeReferenciado {
   @IsString()
@@ -8,4 +8,8 @@ export class DFeReferenciado implements IDFeReferenciado {
   @IsOptional()
   @IsString()
   public nItem?: string;
+
+  @IsOptional()
+  @IsIn(['1', '2', '3'])
+  public indRefPerda?: '1' | '2' | '3';
 }

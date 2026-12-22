@@ -125,7 +125,7 @@ export interface DetGroupBuilder<
 
 /**
  * XSD order (total):
- *   ICMSTot → ISSQNtot? → retTrib? → ISTot? → IBSCBSTot? → vNFTot?
+ *   vProdLiqTot? → ICMSTot → ISSQNtot? → retTrib? → ISTot? → IBSCBSTot? → vNFTot?
  */
 export interface TotalBuilder<
   T extends object,
