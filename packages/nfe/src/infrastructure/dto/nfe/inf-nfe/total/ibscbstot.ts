@@ -19,7 +19,7 @@ import type { GTribSNTot as IGTribSNTot } from '@nfets/nfe/domain/entities/nfe/i
 export class IBSCBSTot implements IIBSCBSTot {
   @IsOptional()
   @TransformDecimal({ fixed: 2 })
-  public vBCIBSCBS?: DecimalValue;
+  public vBCIBSCBS?: DecimalValue = '0.00';
 
   @IsOptional()
   @ValidateNested()
