@@ -140,6 +140,69 @@ describe('NfeXmlBuilder PL_010 and edge cases (unit)', () => {
     expect(result.value.infNFe.infPAA).toBeUndefined();
   });
 
+  it('should assemble liquid item tags and vProdLiqTot on PL_010', async () => {
+    const builder = NfeXmlBuilder.create(
+      toolkit,
+      undefined,
+      Schemas.PL_010_V1_30,
+    )
+      .infNFe({ versao: '4.00' })
+      .ide(createValidIde())
+      .emit(createValidEmit())
+      .det(createValidItems(), (ctx, item) =>
+        ctx
+          .prod({
+            cProd: item.code,
+            cEAN: 'SEM GTIN',
+            xProd: item.description,
+            NCM: '00',
+            CFOP: '5102',
+            uCom: item.unit,
+            qCom: item.quantity,
+            vUnCom: item.price,
+            vProd: item.total,
+            vUnComLiq: '14.2857142857',
+            vProdLiq: '100.00',
+            cEANTrib: 'SEM GTIN',
+            uTrib: item.unit,
+            qTrib: item.quantity,
+            vUnTrib: item.price,
+            indTot: '1',
+          })
+          .icms({
+            ICMS00: {
+              orig: '1',
+              CST: '00',
+              modBC: '0',
+              vBC: '100',
+              pICMS: '18.0000',
+              vICMS: '18.00',
+            },
+          })
+          .pis({ PISNT: { CST: '08' } })
+          .cofins({ COFINSNT: { CST: '08' } })
+          .vItem({ vItem: '100.00' }),
+      )
+      .transp(createValidTransp())
+      .pag(createValidPag())
+      .quiet();
+
+    const object = builder.toObject();
+    expectIsRight(object);
+    expect(object.value.infNFe.det[0].prod.vUnComLiq).toBe('14.2857142857');
+    expect(object.value.infNFe.det[0].prod.vProdLiq).toBe('100.00');
+    expect(object.value.infNFe.total.vProdLiqTot).toBe('100.00');
+
+    const xml = await builder.assemble();
+    expectIsRight(xml);
+    expect(xml.value).toContain('<vUnComLiq>14.2857142857</vUnComLiq>');
+    expect(xml.value).toContain('<vProdLiq>100.00</vProdLiq>');
+    expect(xml.value).toContain('<vProdLiqTot>100.00</vProdLiqTot>');
+    expect(xml.value.indexOf('<vProdLiqTot>')).toBeLessThan(
+      xml.value.indexOf('<ICMSTot>'),
+    );
+  });
+
   it('should merge gMono and gEstornoCred through PL_010 total increment', () => {
     const builder = buildMinimal()
       .IBSCBSTot({

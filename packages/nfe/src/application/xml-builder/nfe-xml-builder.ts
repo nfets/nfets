@@ -266,7 +266,17 @@ export class NfeXmlBuilder<
       this.buildTotalForPL_010(result);
     }
 
+    this.placeVProdLiqTotFirst(
+      result.vProdLiqTot ?? this.data.infNFe.total.vProdLiqTot,
+    );
+
     return this;
+  }
+
+  private placeVProdLiqTotFirst(vProdLiqTot?: ITotal['vProdLiqTot']) {
+    if (vProdLiqTot == null) return;
+    const { vProdLiqTot: _current, ...rest } = this.data.infNFe.total;
+    this.data.infNFe.total = { vProdLiqTot, ...rest };
   }
 
   @SchemaValidates(PL_010)
@@ -326,6 +336,7 @@ export class NfeXmlBuilder<
       ISTot:
         currentIs || incomingIs ? { ...currentIs, ...incomingIs } : currentIs,
       vNFTot: result.vNFTot ?? this.data.infNFe.total.vNFTot,
+      vProdLiqTot: result.vProdLiqTot ?? this.data.infNFe.total.vProdLiqTot,
     };
   }
 

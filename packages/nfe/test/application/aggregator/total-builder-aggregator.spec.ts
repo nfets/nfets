@@ -111,6 +111,28 @@ describe('DefaultTotalBuilderAggregator', () => {
     expect(state.infNFe.total.ICMSTot.vNF).toBe('90.00');
   });
 
+  it('should sum item vProdLiq into vProdLiqTot for PL_010', () => {
+    const { aggregator, state } = createHarness('PL_010_V1.30');
+    state.infNFe.det = [
+      { prod: { vUnComLiq: '10.00', vProdLiq: '20.00' } },
+      { prod: { vUnComLiq: '5.50', vProdLiq: '11.00' } },
+      { prod: { vProd: '9.00' } },
+    ] as Det[];
+
+    aggregator.aggregate();
+
+    expect(state.infNFe.total.vProdLiqTot).toBe('31.00');
+  });
+
+  it('should omit vProdLiqTot when no item has liquid tags', () => {
+    const { aggregator, state } = createHarness('PL_010_V1.30');
+    state.infNFe.det = [{ prod: { vProd: '10.00' } }] as Det[];
+
+    aggregator.aggregate();
+
+    expect(state.infNFe.total.vProdLiqTot).toBeUndefined();
+  });
+
   it('should sum vItem into vNFTot for PL_010', () => {
     const { aggregator, state } = createHarness('PL_010_V1.30');
     state.infNFe.det = [{ vItem: '50.00' }, { vItem: '25.50' }] as Det[];

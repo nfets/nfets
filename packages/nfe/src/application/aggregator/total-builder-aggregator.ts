@@ -34,8 +34,10 @@ export class DefaultTotalBuilderAggregator implements TotalBuilderAggregator {
 
     this.builder.increment(({ ICMSTot, ISSQNtot }, det) => {
       const vICMSDesonDeduz = this.resolveDeductibleVICMSDeson(det);
+      const vProdLiqTot = isPl010 ? this.sumVProdLiq(det) : undefined;
 
       return {
+        ...(vProdLiqTot != null ? { vProdLiqTot } : {}),
         ...(isPl010
           ? {
               vNFTot: det
@@ -61,6 +63,16 @@ export class DefaultTotalBuilderAggregator implements TotalBuilderAggregator {
         },
       };
     });
+  }
+
+  private sumVProdLiq(det: DeepPartial<Det[]>): string | undefined {
+    return det
+      .reduce((acc: ReturnType<typeof Decimal.from> | undefined, item) => {
+        const prod = item?.prod;
+        if (prod?.vUnComLiq == null || prod.vProdLiq == null) return acc;
+        return (acc ?? Decimal.from(0)).add(prod.vProdLiq);
+      }, undefined)
+      ?.toFixed(2);
   }
 
   private resolveDeductibleVICMSDeson(det: DeepPartial<Det[]>): string {
