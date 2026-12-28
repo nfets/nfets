@@ -532,6 +532,122 @@ describe('NfeRemoteTransmitter (unit)', () => {
     });
   });
 
+  describe('recepcaoEventoLote', () => {
+    const evento = (chNFe: string) => ({
+      $: { xmlns: 'http://www.portalfiscal.inf.br/nfe' },
+      infEvento: {
+        $: { Id: `ID210210${chNFe}01` },
+        cOrgao: '91',
+        tpAmb: '2',
+        CNPJ: '12345678901234',
+        chNFe,
+        dhEvento: '2024-01-01T10:00:00-03:00',
+        tpEvento: '210210',
+        nSeqEvento: 1,
+        verEvento: '1.00',
+        detEvento: {
+          $: { versao: '1.00' },
+          descEvento: 'Ciencia da Operacao',
+        },
+      },
+    });
+
+    const chNFe = '43240112345678901234550010000000011000000011';
+    const otherChNFe = '43240112345678901234550010000000021000000016';
+
+    const retEvento = (key: string, cStat: string) => ({
+      $: { versao: '1.00' },
+      infEvento: { tpAmb: '2', cOrgao: '91', cStat, chNFe: key },
+    });
+
+    const lote = (retEvento: unknown) => ({
+      retEnvEvento: {
+        $: { versao: '1.00' },
+        idLote: '123',
+        tpAmb: '2',
+        verAplic: 'AN_1.1.9',
+        cOrgao: '91',
+        cStat: '128',
+        xMotivo: 'Lote de evento processado',
+        retEvento,
+      },
+    });
+
+    it('should return left when there is no evento', async () => {
+      const response = await transmission.recepcaoEventoLote({
+        idLote: '123',
+        evento: [],
+      });
+
+      expectIsLeft(response);
+      expect(mockRepository.send).not.toHaveBeenCalled();
+    });
+
+    it('should return left when there are more than 20 eventos', async () => {
+      const response = await transmission.recepcaoEventoLote({
+        idLote: '123',
+        evento: Array.from({ length: 21 }, () => evento(chNFe)) as never,
+      });
+
+      expectIsLeft(response);
+      expect(mockRepository.send).not.toHaveBeenCalled();
+    });
+
+    it('should send all eventos in one envEvento and return retEvento as a list', async () => {
+      transmission.configure({ cUF: '91', tpAmb: Environment.Homolog });
+      mockRepository.send.mockResolvedValue(
+        right(lote(retEvento(chNFe, '135')) as never),
+      );
+
+      const response = await transmission.recepcaoEventoLote({
+        idLote: '123',
+        evento: [evento(chNFe), evento(otherChNFe)] as never,
+      });
+
+      expectIsRight(response);
+      expect(mockRepository.send).toHaveBeenCalledWith({
+        root: 'nfeDadosMsg',
+        url: 'https://hom1.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx',
+        xsd: expect.stringContaining('envEvento_v1.00.xsd'),
+        payload: {
+          envEvento: expect.objectContaining({
+            $: { xmlns: 'http://www.portalfiscal.inf.br/nfe', versao: '1.00' },
+            idLote: '123',
+            evento: [chNFe, otherChNFe].map((key) =>
+              expect.objectContaining({
+                ...evento(key),
+                $: {
+                  xmlns: 'http://www.portalfiscal.inf.br/nfe',
+                  versao: '1.00',
+                },
+              }),
+            ),
+          }),
+        },
+        method: 'nfeRecepcaoEventoNF',
+      });
+      expect(response.value.retEnvEvento.retEvento).toEqual([
+        retEvento(chNFe, '135'),
+      ]);
+    });
+
+    it('should keep the retEvento list when sefaz returns more than one', async () => {
+      const retEventos = [
+        retEvento(chNFe, '135'),
+        retEvento(otherChNFe, '573'),
+      ];
+      mockRepository.send.mockResolvedValue(right(lote(retEventos) as never));
+
+      const response = await transmission.recepcaoEventoLote({
+        idLote: '123',
+        evento: [evento(chNFe), evento(otherChNFe)] as never,
+      });
+
+      expectIsRight(response);
+      expect(response.value.retEnvEvento.retEvento).toEqual(retEventos);
+    });
+  });
+
   describe('distribuicaoDFe', () => {
     const chNFe = '43240112345678901234550010000000011000000011';
 
