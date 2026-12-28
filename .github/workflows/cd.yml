@@ -10,27 +10,11 @@ permissions:
   actions: read
 
 jobs:
-  build-native-addons:
-    strategy:
-      matrix:
-        include:
-          - os: ubuntu-latest
-            arch: x64
-            node-version: 22.x
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            node-version: 22.x
-          - os: windows-latest
-            arch: x64
-            node-version: 22.x
-          - os: macos-latest
-            arch: arm64
-            node-version: 22.x
-          # - os: macos-15-intel
-          #   arch: x64
-          #   node-version: 22.x
-
-    runs-on: ${{ matrix.os }}
+  validate-native-addons:
+    runs-on: ubuntu-latest
+    outputs:
+      skip_cd: ${{ steps.decide.outputs.skip_cd }}
+      matrix: ${{ steps.decide.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,69 +24,21 @@ jobs:
         id: should-skip-cd
         uses: ./.github/actions/should-skip-cd
 
-      - name: Get platform-arch folder name
-        id: get-platform-arch
-        if: steps.should-skip-cd.outputs.skip != 'true'
-        shell: bash
-        run: |
-          if [ "${{ matrix.os }}" == "ubuntu-latest" ] && [ "${{ matrix.arch }}" == "x64" ]; then
-            echo "platform_arch=linux-x64" >> $GITHUB_OUTPUT
-            echo "artifact_name=addons-linux-x64" >> $GITHUB_OUTPUT
-          elif [ "${{ matrix.os }}" == "ubuntu-24.04-arm" ] && [ "${{ matrix.arch }}" == "arm64" ]; then
-            echo "platform_arch=linux-arm64" >> $GITHUB_OUTPUT
-            echo "artifact_name=addons-linux-arm64" >> $GITHUB_OUTPUT
-          elif [ "${{ matrix.os }}" == "windows-latest" ] && [ "${{ matrix.arch }}" == "x64" ]; then
-            echo "platform_arch=win32-x64" >> $GITHUB_OUTPUT
-            echo "artifact_name=addons-win32-x64" >> $GITHUB_OUTPUT
-          elif [ "${{ matrix.os }}" == "macos-latest" ] && [ "${{ matrix.arch }}" == "arm64" ]; then
-            echo "platform_arch=darwin-arm64" >> $GITHUB_OUTPUT
-            echo "artifact_name=addons-darwin-arm64" >> $GITHUB_OUTPUT
-          elif [ "${{ matrix.os }}" == "macos-latest" ] && [ "${{ matrix.arch }}" == "x64" ]; then
-            echo "platform_arch=darwin-x64" >> $GITHUB_OUTPUT
-            echo "artifact_name=addons-darwin-x64" >> $GITHUB_OUTPUT
-          else
-            echo "Unsupported platform: ${{ matrix.os }} ${{ matrix.arch }}"
-            exit 1
-          fi
-
-      - name: Check if artifact is expired
-        id: check-artifact-expiration
-        if: steps.should-skip-cd.outputs.skip != 'true'
+      - name: Decide which native addons to rebuild
+        id: decide
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
+          SKIP_CD: ${{ steps.should-skip-cd.outputs.skip }}
         run: |
-          ARTIFACT_NAME="${{ steps.get-platform-arch.outputs.artifact_name }}"
-          ARTIFACT_CREATED_AT=$(gh api repos/${{ github.repository }}/actions/artifacts --jq ".artifacts[] | select(.name == \"$ARTIFACT_NAME\") | .created_at" | head -1 || echo "")
-
-          if [ -z "$ARTIFACT_CREATED_AT" ]; then
-            echo "Artifact $ARTIFACT_NAME not found"
-            echo "artifact_exists=false" >> $GITHUB_OUTPUT
-            echo "artifact_expired=true" >> $GITHUB_OUTPUT
-          else
-            echo "artifact_exists=true" >> $GITHUB_OUTPUT
-            echo "artifact_created_at=$ARTIFACT_CREATED_AT" >> $GITHUB_OUTPUT
-
-            PYTHON_CODE="from datetime import datetime, timezone; created = datetime.fromisoformat('$ARTIFACT_CREATED_AT'.replace('Z', '+00:00')); now = datetime.now(timezone.utc); days = (now - created).days; print(days)"
-            DAYS_OLD=$(python3 -c "$PYTHON_CODE" 2>/dev/null || echo "999")
-
-            echo "Artifact $ARTIFACT_NAME created $DAYS_OLD days ago"
-            echo "artifact_days_old=$DAYS_OLD" >> $GITHUB_OUTPUT
-
-            if [ "$DAYS_OLD" -ge 90 ]; then
-              echo "Artifact expired (90+ days old)"
-              echo "artifact_expired=true" >> $GITHUB_OUTPUT
-            else
-              echo "Artifact is still valid ($DAYS_OLD days old)"
-              echo "artifact_expired=false" >> $GITHUB_OUTPUT
-            fi
+          if [ "$SKIP_CD" = "true" ]; then
+            echo "CD skipped; no addon jobs"
+            echo "skip_cd=true" >> "$GITHUB_OUTPUT"
+            echo 'matrix={"include":[]}' >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
-      - name: Check if changes or artifact is expired
-        id: check-changes-or-artifact-expired
-        if: steps.should-skip-cd.outputs.skip != 'true'
-        shell: bash
-        run: |
+          echo "skip_cd=false" >> "$GITHUB_OUTPUT"
+
           LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
 
           if [ -z "$LATEST_TAG" ]; then
@@ -119,38 +55,86 @@ jobs:
           echo "Addons folder changes: $ADDONS_CHANGED"
           echo "binding.gyp changes: $BINDING_CHANGED"
 
-          ARTIFACT_EXPIRED="${{ steps.check-artifact-expiration.outputs.artifact_expired }}"
-
-          if [ "$ADDONS_CHANGED" -gt 0 ] || [ "$BINDING_CHANGED" -gt 0 ] || [ "$ARTIFACT_EXPIRED" = "true" ]; then
-            echo "Rebuild required: changes=$([ "$ADDONS_CHANGED" -gt 0 ] || [ "$BINDING_CHANGED" -gt 0 ] && echo "yes" || echo "no"), expired=$ARTIFACT_EXPIRED"
-            echo "skip=false" >> $GITHUB_OUTPUT
-          else
-            echo "No rebuild needed: no changes and artifact is valid"
-            echo "skip=true" >> $GITHUB_OUTPUT
+          CODE_CHANGED=false
+          if [ "$ADDONS_CHANGED" -gt 0 ] || [ "$BINDING_CHANGED" -gt 0 ]; then
+            CODE_CHANGED=true
           fi
+
+          artifact_expired() {
+            local ARTIFACT_NAME="$1"
+            local ARTIFACT_CREATED_AT
+            ARTIFACT_CREATED_AT=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/artifacts" \
+              --jq ".artifacts[] | select(.name == \"$ARTIFACT_NAME\" and .expired == false) | .created_at" \
+              | head -1 || true)
+
+            if [ -z "$ARTIFACT_CREATED_AT" ]; then
+              echo "Artifact $ARTIFACT_NAME not found"
+              return 0
+            fi
+
+            local DAYS_OLD
+            DAYS_OLD=$(python3 -c "from datetime import datetime, timezone; created = datetime.fromisoformat('$ARTIFACT_CREATED_AT'.replace('Z', '+00:00')); now = datetime.now(timezone.utc); print((now - created).days)" 2>/dev/null || echo "999")
+            echo "Artifact $ARTIFACT_NAME created $DAYS_OLD days ago"
+
+            if [ "$DAYS_OLD" -ge 90 ]; then
+              echo "Artifact expired (90+ days old)"
+              return 0
+            fi
+
+            echo "Artifact is still valid ($DAYS_OLD days old)"
+            return 1
+          }
+
+          PLATFORMS='[
+            {"os":"ubuntu-latest","arch":"x64","node-version":"22.x","platform_arch":"linux-x64","artifact_name":"addons-linux-x64"},
+            {"os":"ubuntu-24.04-arm","arch":"arm64","node-version":"22.x","platform_arch":"linux-arm64","artifact_name":"addons-linux-arm64"},
+            {"os":"windows-latest","arch":"x64","node-version":"22.x","platform_arch":"win32-x64","artifact_name":"addons-win32-x64"},
+            {"os":"macos-latest","arch":"arm64","node-version":"22.x","platform_arch":"darwin-arm64","artifact_name":"addons-darwin-arm64"}
+          ]'
+
+          INCLUDE='[]'
+          while IFS= read -r PLATFORM; do
+            ARTIFACT_NAME=$(echo "$PLATFORM" | jq -r '.artifact_name')
+            if [ "$CODE_CHANGED" = true ] || artifact_expired "$ARTIFACT_NAME"; then
+              echo "Rebuild required for $ARTIFACT_NAME"
+              INCLUDE=$(echo "$INCLUDE" | jq -c --argjson platform "$PLATFORM" '. + [$platform]')
+            else
+              echo "No rebuild needed for $ARTIFACT_NAME"
+            fi
+          done < <(echo "$PLATFORMS" | jq -c '.[]')
+
+          MATRIX=$(jq -cn --argjson include "$INCLUDE" '{include:$include}')
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          echo "Selected matrix: $MATRIX"
+
+  build-native-addons:
+    needs: validate-native-addons
+    if: needs.validate-native-addons.outputs.skip_cd != 'true' && needs.validate-native-addons.outputs.matrix != '{"include":[]}'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.validate-native-addons.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
 
       - name: Setup environment
         uses: ./.github/actions/setup-environment
-        if: steps.check-changes-or-artifact-expired.outputs.skip != 'true' && steps.should-skip-cd.outputs.skip != 'true'
         with:
           os: ${{ matrix.os }}
 
       - name: Setup Node.js
         uses: ./.github/actions/setup-nodejs
-        if: steps.check-changes-or-artifact-expired.outputs.skip != 'true' && steps.should-skip-cd.outputs.skip != 'true'
         with:
           os: ${{ matrix.os }}
           node-version: ${{ matrix.node-version }}
           architecture: ${{ matrix.arch }}
 
       - name: Build native addon
-        if: steps.check-changes-or-artifact-expired.outputs.skip != 'true' && steps.should-skip-cd.outputs.skip != 'true'
         shell: bash
         run: |
           ARCH=${{ matrix.arch }} make addon
 
       - name: Validate OS and determine addons
-        if: steps.check-changes-or-artifact-expired.outputs.skip != 'true' && steps.should-skip-cd.outputs.skip != 'true'
         id: validate-os
         shell: bash
         run: |
@@ -174,10 +158,9 @@ jobs:
           fi
 
       - name: Organize addon files into platform-arch structure
-        if: steps.check-changes-or-artifact-expired.outputs.skip != 'true' && steps.should-skip-cd.outputs.skip != 'true'
         shell: bash
         run: |
-          PLATFORM_ARCH="${{ steps.get-platform-arch.outputs.platform_arch }}"
+          PLATFORM_ARCH="${{ matrix.platform_arch }}"
           ADDONS_STRING="${{ steps.validate-os.outputs.addons }}"
           read -ra ADDONS <<< "$ADDONS_STRING"
 
@@ -194,10 +177,10 @@ jobs:
           done
 
       - name: Bundle Windows DLL dependencies
-        if: steps.check-changes-or-artifact-expired.outputs.skip != 'true' && steps.should-skip-cd.outputs.skip != 'true' && contains(matrix.os, 'windows')
+        if: contains(matrix.os, 'windows')
         shell: bash
         run: |
-          PLATFORM_ARCH="${{ steps.get-platform-arch.outputs.platform_arch }}"
+          PLATFORM_ARCH="${{ matrix.platform_arch }}"
 
           for dll in $(find build/Release -name "*.dll"); do
             cp "$dll" "build/addons/$PLATFORM_ARCH/"
@@ -205,10 +188,10 @@ jobs:
           done
 
       - name: Bundle Linux shared object dependencies
-        if: steps.check-changes-or-artifact-expired.outputs.skip != 'true' && steps.should-skip-cd.outputs.skip != 'true' && contains(matrix.os, 'ubuntu')
+        if: contains(matrix.os, 'ubuntu')
         shell: bash
         run: |
-          PLATFORM_ARCH="${{ steps.get-platform-arch.outputs.platform_arch }}"
+          PLATFORM_ARCH="${{ matrix.platform_arch }}"
 
           if [ "${{ matrix.arch }}" == "x64" ]; then
             SO_PATH="/usr/lib/x86_64-linux-gnu/libxml2.so.2"
@@ -228,10 +211,9 @@ jobs:
           fi
 
       - name: Verify binaries
-        if: steps.check-changes-or-artifact-expired.outputs.skip != 'true' && steps.should-skip-cd.outputs.skip != 'true'
         shell: bash
         run: |
-          PLATFORM_ARCH="${{ steps.get-platform-arch.outputs.platform_arch }}"
+          PLATFORM_ARCH="${{ matrix.platform_arch }}"
           FILES=$(find build/addons/$PLATFORM_ARCH -name "*.node" 2>/dev/null || echo "")
 
           if [ -n "$FILES" ]; then
@@ -243,15 +225,19 @@ jobs:
           fi
 
       - name: Upload artifact
-        if: steps.check-changes-or-artifact-expired.outputs.skip != 'true' && steps.should-skip-cd.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.get-platform-arch.outputs.artifact_name }}
-          path: build/addons/${{ steps.get-platform-arch.outputs.platform_arch }}/*
+          name: ${{ matrix.artifact_name }}
+          path: build/addons/${{ matrix.platform_arch }}/*
           retention-days: 90
 
   build-and-deploy:
-    needs: build-native-addons
+    needs: [validate-native-addons, build-native-addons]
+    if: >-
+      !cancelled() &&
+      needs.validate-native-addons.result == 'success' &&
+      needs.validate-native-addons.outputs.skip_cd != 'true' &&
+      (needs.build-native-addons.result == 'success' || needs.build-native-addons.result == 'skipped')
     permissions:
       contents: write
       id-token: write
