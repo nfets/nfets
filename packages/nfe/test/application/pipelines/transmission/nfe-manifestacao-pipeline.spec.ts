@@ -300,3 +300,161 @@ describe('nfe manifestacao pipeline (unit)', () => {
     );
   });
 });
+
+describe('nfe manifestacao pipeline lote (unit)', () => {
+  const otherChNFe = '35240100000000000000550010000000021000000016';
+
+  const signed = (key: string) => ({
+    ...signedEvento,
+    infEvento: {
+      ...signedEvento.infEvento,
+      $: { Id: `ID${TpEvent.CienciaOperacao}${key}01` },
+      chNFe: key,
+    },
+  });
+
+  const retEvento = (key: string, cStat: string, xMotivo: string) => ({
+    $: { versao: '1.00' },
+    infEvento: {
+      ...retEventoSuccess.infEvento,
+      chNFe: key,
+      cStat,
+      xMotivo,
+    },
+  });
+
+  const loteResponse = (retEvento: unknown[]) =>
+    right({
+      retEnvEvento: {
+        cStat: '128',
+        xMotivo: 'Lote de evento processado',
+        retEvento,
+      },
+    });
+
+  const payloads = [chNFe, otherChNFe].map((key) => ({
+    chNFe: key,
+    identification,
+    tpEvento: TpEvent.CienciaOperacao as const,
+  }));
+
+  class MockableNfeManifestacaoPipeline extends NfeManifestacaoPipeline {
+    public readonly eventMock = jest
+      .fn()
+      .mockImplementation((_tpEvento: TpEvent, { chNFe }: { chNFe: string }) =>
+        Promise.resolve(right(signed(chNFe))),
+      );
+
+    public readonly recepcaoEventoLoteMock = jest.fn();
+
+    protected override readonly transmitter = {
+      recepcaoEventoLote: this.recepcaoEventoLoteMock,
+    } as unknown as NfeManifestacaoPipeline['transmitter'];
+
+    protected override event = this.eventMock as never;
+  }
+
+  it('should sign each evento, send them in one lote and return the result of each key', async () => {
+    const pipeline = new MockableNfeManifestacaoPipeline(certificate);
+    pipeline.recepcaoEventoLoteMock.mockResolvedValue(
+      loteResponse([
+        retEvento(chNFe, '135', 'Evento registrado e vinculado a NF-e'),
+        retEvento(otherChNFe, '573', 'Rejeicao: Duplicidade de evento'),
+      ]),
+    );
+
+    const result = await pipeline.executeLote(payloads, {
+      tpAmb: Environment.Homolog,
+    });
+
+    expect(result.isRight()).toBe(true);
+    expect(pipeline.eventMock).toHaveBeenCalledTimes(2);
+    expect(pipeline.recepcaoEventoLoteMock).toHaveBeenCalledTimes(1);
+    expect(pipeline.recepcaoEventoLoteMock).toHaveBeenCalledWith({
+      idLote: expect.any(String),
+      evento: [signed(chNFe), signed(otherChNFe)],
+    });
+
+    const { events } = result.value as {
+      events: {
+        chNFe: string;
+        xml?: string;
+        retEvento?: { infEvento: { cStat: string } };
+      }[];
+    };
+    expect(events.map((event) => event.chNFe)).toEqual([chNFe, otherChNFe]);
+    expect(events[0]?.retEvento?.infEvento.cStat).toBe('135');
+    expect(events[0]?.xml).toContain('<procEventoNFe');
+    expect(events[1]?.retEvento?.infEvento.cStat).toBe('573');
+    expect(events[1]?.xml).toContain('<evento');
+    expect(events[1]?.xml).not.toContain('<procEventoNFe');
+  });
+
+  it('should match each retEvento by the access key', async () => {
+    const pipeline = new MockableNfeManifestacaoPipeline(certificate);
+    pipeline.recepcaoEventoLoteMock.mockResolvedValue(
+      loteResponse([
+        retEvento(otherChNFe, '573', 'Rejeicao: Duplicidade de evento'),
+        retEvento(chNFe, '135', 'Evento registrado e vinculado a NF-e'),
+      ]),
+    );
+
+    const result = await pipeline.executeLote(payloads, {
+      tpAmb: Environment.Homolog,
+    });
+
+    const { events } = result.value as {
+      events: { chNFe: string; retEvento?: { infEvento: { cStat: string } } }[];
+    };
+    expect(events[0]?.chNFe).toBe(chNFe);
+    expect(events[0]?.retEvento?.infEvento.cStat).toBe('135');
+    expect(events[1]?.chNFe).toBe(otherChNFe);
+    expect(events[1]?.retEvento?.infEvento.cStat).toBe('573');
+  });
+
+  it('should return the key without xml when sefaz does not return its retEvento', async () => {
+    const pipeline = new MockableNfeManifestacaoPipeline(certificate);
+    pipeline.recepcaoEventoLoteMock.mockResolvedValue(
+      loteResponse([
+        retEvento(chNFe, '135', 'Evento registrado e vinculado a NF-e'),
+      ]),
+    );
+
+    const result = await pipeline.executeLote(payloads, {
+      tpAmb: Environment.Homolog,
+    });
+
+    const { events } = result.value as {
+      events: { chNFe: string; xml?: string; retEvento?: unknown }[];
+    };
+    expect(events[1]).toEqual({ chNFe: otherChNFe });
+  });
+
+  it('should return left without sending when one evento fails to be created', async () => {
+    const pipeline = new MockableNfeManifestacaoPipeline(certificate);
+    pipeline.eventMock
+      .mockResolvedValueOnce(right(signed(chNFe)))
+      .mockResolvedValueOnce(left(new NFeTsError('event error')));
+
+    const result = await pipeline.executeLote(payloads, {
+      tpAmb: Environment.Homolog,
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(pipeline.recepcaoEventoLoteMock).not.toHaveBeenCalled();
+  });
+
+  it('should return left when the lote is not sent', async () => {
+    const pipeline = new MockableNfeManifestacaoPipeline(certificate);
+    pipeline.recepcaoEventoLoteMock.mockResolvedValue(
+      left(new NFeTsError('offline')),
+    );
+
+    const result = await pipeline.executeLote(payloads, {
+      tpAmb: Environment.Homolog,
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect((result.value as NFeTsError).message).toBe('offline');
+  });
+});
