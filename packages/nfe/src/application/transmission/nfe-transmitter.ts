@@ -24,7 +24,11 @@ import type { InutilizacaoPayload as IInutilizacaoPayload } from '@nfets/nfe/dom
 import type { ConsultaProtocoloPayload as IConsultaProtocoloPayload } from '@nfets/nfe/domain/entities/services/consulta-protocolo';
 import type { AutorizacaoPayload as IAutorizacaoPayload } from '@nfets/nfe/domain/entities/services/autorizacao';
 import type { RetAutorizacaoPayload as IRetAutorizacaoPayload } from '@nfets/nfe/domain/entities/services/ret-autorizacao';
-import type { EventoRequest } from '@nfets/nfe/domain/entities/services/evento';
+import type {
+  EventoLoteRequest,
+  EventoLoteResponse,
+  EventoRequest,
+} from '@nfets/nfe/domain/entities/services/evento';
 import type { ConsultaCadastroPayload as IConsultaCadastroPayload } from '@nfets/nfe/domain/entities/services/consulta-cadastro';
 import type { DistribuicaoDFePayload as IDistribuicaoDFePayload } from '@nfets/nfe/domain/entities/services/distribuicao-dfe';
 import type { NFe } from '@nfets/nfe/domain/entities/nfe/nfe';
@@ -34,7 +38,10 @@ import { InutilizacaoPayload } from '@nfets/nfe/infrastructure/dto/services/inut
 import { ConsultaProtocoloPayload } from '@nfets/nfe/infrastructure/dto/services/consulta-protocolo';
 import { NfeAutorizacaoPayload } from '../../infrastructure/dto/services/nfe-autorizacao';
 import { RetAutorizacaoPayload } from '@nfets/nfe/infrastructure/dto/services/ret-autorizacao';
-import { EventoPayload } from '@nfets/nfe/infrastructure/dto/services/evento';
+import {
+  EventoLotePayload,
+  EventoPayload,
+} from '@nfets/nfe/infrastructure/dto/services/evento';
 import { ConsultaCadastroPayload } from '@nfets/nfe/infrastructure/dto/services/consulta-cadastro';
 import { DistribuicaoDFePayload } from '@nfets/nfe/infrastructure/dto/services/distribuicao-dfe';
 
@@ -240,6 +247,35 @@ export class NfeRemoteTransmitter implements NfeTransmitter {
       },
       method: service.method,
     });
+  }
+
+  @Validates<EventoLoteRequest<unknown>['envEvento']>(EventoLotePayload)
+  public async recepcaoEventoLote<T>(
+    payload: EventoLoteRequest<T>['envEvento'],
+  ) {
+    const payloadOrError = this.validate(payload);
+    if (payloadOrError.isLeft()) return payloadOrError;
+    const data = payloadOrError.value;
+    const service = this.service({ service: 'RecepcaoEvento' });
+    data.evento = data.evento.map((evento) => this.ns(evento, service.version));
+    const responseOrLeft = await this.remoteTransmissionRepository.send({
+      root: 'nfeDadosMsg',
+      url: service.url,
+      xsd: this.xsd('envEvento_v1.00.xsd'),
+      payload: {
+        envEvento: this.ns(data, service.version),
+      },
+      method: service.method,
+    });
+    if (responseOrLeft.isLeft()) return responseOrLeft;
+
+    const { retEvento, ...retEnvEvento } = responseOrLeft.value.retEnvEvento;
+    return right({
+      retEnvEvento: {
+        ...retEnvEvento,
+        retEvento: retEvento && [retEvento].flat(),
+      },
+    } satisfies EventoLoteResponse);
   }
 
   @Validates(ConsultaCadastroPayload)
