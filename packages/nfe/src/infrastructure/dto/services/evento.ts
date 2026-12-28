@@ -1,5 +1,6 @@
 import type {
   EventoPayload as IEventoPayload,
+  EventoLotePayload as IEventoLotePayload,
   EventoItem as IEventoItem,
   InfEvento as IInfEvento,
   InfEventoAttributes as IInfEventoAttributes,
@@ -14,6 +15,8 @@ import {
   IsEnum,
   IsNumber,
   Allow,
+  ArrayMinSize,
+  ArrayMaxSize,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import {
@@ -98,4 +101,15 @@ export class EventoPayload<T> implements IEventoPayload<T> {
   @ValidateNested()
   @Type(() => EventoItem)
   public evento!: EventoItem<T>;
+}
+
+export class EventoLotePayload<T> implements IEventoLotePayload<T> {
+  @IsString()
+  public idLote!: string;
+
+  @ArrayMinSize(1)
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => EventoItem)
+  public evento!: EventoItem<T>[];
 }

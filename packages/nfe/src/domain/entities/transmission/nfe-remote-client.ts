@@ -35,6 +35,9 @@ import type {
   RetAutorizacaoResponse,
 } from '../services/ret-autorizacao';
 import type {
+  EventoLotePayload,
+  EventoLoteRequest,
+  EventoLoteResponse,
   EventoPayload,
   EventoRequest,
   EventoResponse,
@@ -96,6 +99,9 @@ export interface NfeTransmitter extends Transmitter<NfeRemoteClient> {
   recepcaoEvento<T>(
     payload: EventoPayload<T>,
   ): Promise<Either<NFeTsError, EventoResponse>>;
+  recepcaoEventoLote<T>(
+    payload: EventoLotePayload<T>,
+  ): Promise<Either<NFeTsError, EventoLoteResponse>>;
   consultaCadastro(
     payload: ConsultaCadastroPayload,
   ): Promise<Either<NFeTsError, ConsultaCadastroResponse>>;
@@ -148,15 +154,15 @@ export interface NfeRemoteClient extends Client {
     opt?: RequestConfig,
   ): Promise<RetAutorizacaoResponse>;
   nfeRecepcaoEvento<T>(
-    args: EventoRequest<T>,
+    args: EventoRequest<T> | EventoLoteRequest<T>,
     opt?: RequestConfig,
   ): Promise<EventoResponse>;
   nfeRecepcaoEventoNF<T>(
-    args: EventoRequest<T>,
+    args: EventoRequest<T> | EventoLoteRequest<T>,
     opt?: RequestConfig,
   ): Promise<EventoResponse>;
   NFeRecepcaoEvento<T>(
-    args: EventoRequest<T>,
+    args: EventoRequest<T> | EventoLoteRequest<T>,
     opt?: RequestConfig,
   ): Promise<EventoResponse>;
   consultaCadastro(

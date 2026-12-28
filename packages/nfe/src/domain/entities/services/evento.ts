@@ -43,6 +43,10 @@ export interface EventoRequest<T> {
   envEvento: EventoPayload<{ descEvento: string } & T>;
 }
 
+export interface EventoLoteRequest<T> {
+  envEvento: EventoLotePayload<{ descEvento: string } & T>;
+}
+
 export interface RetEvento {
   $: { versao: string };
   infEvento: {
@@ -95,4 +99,15 @@ export interface EventoLoteResponse {
 export interface PipelineEventResponse {
   xml: string;
   response: EventoResponse;
+}
+
+export interface PipelineEventLoteItem {
+  chNFe: string;
+  xml?: string;
+  retEvento?: RetEvento;
+}
+
+export interface PipelineEventLoteResponse {
+  events: PipelineEventLoteItem[];
+  response: EventoLoteResponse;
 }
